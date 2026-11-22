@@ -1,0 +1,10 @@
+# Python 3.11.x, Windows x64. MediaPipe 0.10.21 includes the verified
+# mediapipe.solutions.hands API used by core/camera.py.
+numpy==1.26.4
+# MediaPipe depends on opencv-contrib-python; pin it to avoid cv2 version drift.
+opencv-contrib-python==4.10.0.84
+mediapipe==0.10.21
+pygame==2.6.1
+PyAutoGUI==0.9.54
+scikit-learn==1.5.2
+joblib==1.4.2

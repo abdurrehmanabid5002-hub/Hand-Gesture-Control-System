@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+*.log
+output/drawings/*.png
+data/gestures/writing/**/*.png
+ml/*.joblib
+assets/models/*.task
+assets/models/*.tflite

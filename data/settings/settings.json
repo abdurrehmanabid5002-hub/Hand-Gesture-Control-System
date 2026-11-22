@@ -1,0 +1,33 @@
+{
+  "camera_index": 1,
+  "mirror_camera": true,
+  "mouse_smoothing": 0.32,
+  "mouse_right_click_gesture": "peace",
+  "website_confirmation": true,
+  "website_gestures": {
+    "fist": {
+      "name": "YouTube",
+      "url": "https://www.youtube.com"
+    },
+    "open_palm": {
+      "name": "Google",
+      "url": "https://www.google.com"
+    },
+    "peace": {
+      "name": "GitHub",
+      "url": "https://github.com"
+    }
+  },
+  "presentation_keys": {
+    "next": "right",
+    "previous": "left",
+    "zoom_in": [
+      "ctrl",
+      "add"
+    ],
+    "zoom_out": [
+      "ctrl",
+      "subtract"
+    ]
+  }
+}
