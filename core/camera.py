@@ -53,6 +53,7 @@ class CameraWorker:
         self._stop = threading.Event()
         self._thread = None
         self._capture = None
+        self._first_frame = None
         self._hands = None
         self._cv2 = None
 
@@ -60,10 +61,21 @@ class CameraWorker:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
+        self._set(None, [], "Opening webcam…")
         self._thread = threading.Thread(
             target=self._run, name="aircontrol-camera", daemon=True
         )
         self._thread.start()
+
+    def switch_device(self, camera_index):
+        """Reconnect to another Windows camera without restarting the app."""
+        self.stop()
+        self.camera_index = int(camera_index)
+        if self._thread and self._thread.is_alive():
+            self._set(None, [], "Waiting for the previous camera to close…")
+            return False
+        self.start()
+        return True
 
     def _set(self, frame, hands, error=""):
         with self._lock:
@@ -77,8 +89,6 @@ class CameraWorker:
     def _run(self):
         try:
             import cv2
-
-            mp = _load_mediapipe()
             self._cv2 = cv2
         except ImportError as exc:
             self._set(
@@ -86,15 +96,19 @@ class CameraWorker:
             )
             return
         try:
-            self._capture = cv2.VideoCapture(self.camera_index, cv2.CAP_DSHOW)
-            self._capture.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
-            self._capture.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
-            if not self._capture.isOpened():
+            self._capture = self._open_capture(cv2)
+            if self._capture is None:
                 self._set(
                     None,
                     [],
-                    f"Could not open webcam {self.camera_index}. Check camera permissions or change camera_index in settings.",
+                    f"No webcam opened. Check Windows Camera permissions, close other webcam apps, then try another camera index in Gesture Settings.",
                 )
+                return
+            if self._stop.is_set():
+                return
+            self._set(None, [], "Webcam opened; loading hand tracker…")
+            mp = _load_mediapipe()
+            if self._stop.is_set():
                 return
             self._hands = mp.solutions.hands.Hands(
                 static_image_mode=False,
@@ -136,6 +150,34 @@ class CameraWorker:
                 self._capture.release()
             if self._hands:
                 self._hands.close()
+
+    def _open_capture(self, cv2):
+        """Try the selected and nearby cameras across Windows capture APIs."""
+        indices = list(dict.fromkeys((self.camera_index, 0, 1, 2)))
+        backends = (
+            (cv2.CAP_ANY, "automatic backend"),
+            (cv2.CAP_DSHOW, "DirectShow"),
+            (cv2.CAP_MSMF, "Media Foundation"),
+        )
+        for index in indices:
+            for backend, backend_name in backends:
+                if self._stop.is_set():
+                    return None
+                self._set(None, [], f"Trying camera {index} ({backend_name})…")
+                capture = cv2.VideoCapture(index, backend)
+                if capture.isOpened():
+                    capture.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
+                    capture.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+                    capture.set(cv2.CAP_PROP_FPS, 30)
+                    capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                    ok, first_frame = capture.read()
+                    if ok and first_frame is not None:
+                        self._capture = capture
+                        self._first_frame = first_frame
+                        self._set(first_frame, [], f"Camera {index} ready; loading hand tracker…")
+                        return capture
+                capture.release()
+        return None
 
     def stop(self):
         self._stop.set()

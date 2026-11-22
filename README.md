@@ -6,10 +6,10 @@ AirControl Studio is a Windows-first Python desktop app that combines webcam han
 
 ## Features
 
-- Live webcam preview and hand landmark overlay; tracking runs in a worker thread so the Pygame interface remains responsive.
+- Live webcam preview and hand landmark overlay; tracking runs in a worker thread so the Pygame interface remains responsive. Startup tries OpenCV's automatic backend, DirectShow, and Media Foundation against the selected camera and indices 0–2.
 - Shared rule-based recognition for index, open palm, fist, peace sign, and thumb-index pinch, plus swipe and two-hand zoom movement.
 - Air Writing and Air Drawing on one canvas: smoothed pinch-to-draw strokes, four colors, eraser, brush sizing, clear, and PNG export.
-- Games: Tic-Tac-Toe (minimax AI or two players), Dot Merge (clear connected same-color groups), and Connect the Dots (ordered sequence).
+- Games: Tic-Tac-Toe (minimax AI or two players), Dot Merge (clear connected same-color groups), and Connect the Dots (ordered sequence). A smoothed index-tip cursor shows the target; pinch places X/O, clears the highlighted dot group, or joins the next pattern dot.
 - Presentation mode sends configurable keyboard shortcuts to the active presentation app, with cooldown and pause/resume.
 - Website Launcher loads editable gesture-to-URL mappings, supports confirmation, and uses a launch cooldown.
 - Air Mouse is paused on entry, requires Space to enable, smooths index fingertip movement, pinches to drag/click, uses peace for right click, and keeps PyAutoGUI's corner fail-safe enabled. Escape pauses immediately.
@@ -42,7 +42,7 @@ Allow camera access in Windows privacy settings. Use `Ctrl+Q` or the dashboard E
 
 This project pins **MediaPipe 0.10.21** and uses the `mediapipe.solutions.hands.Hands` API that ships with that package. The package contains its hand detector and landmark model resources, so this implementation does not need a separately downloaded `.task` or `.tflite` file. Do not swap in MediaPipe Tasks APIs without updating the camera adapter and setup instructions together.
 
-The camera defaults to index `0`, mirrored preview, two hands, 0.60 detection confidence, and 0.55 tracking confidence. Select **Gesture Settings** to change camera index and mirroring; restart the app to reconnect. You can also edit `data/settings/settings.json` directly.
+The camera defaults to index `0`, mirrored preview, two hands, 0.60 detection confidence, and 0.55 tracking confidence. Startup tries OpenCV's automatic backend, DirectShow, and Media Foundation and checks camera indices 0–2. Select **Gesture Settings** to change camera index or mirroring; the webcam reconnects immediately. You can also edit `data/settings/settings.json` directly.
 
 ## Use the app
 
@@ -65,7 +65,7 @@ Static poses pass through a frame-window smoother. Dynamic gestures are measured
 ### Mode controls
 
 - **Air Writing / Drawing:** pinch and move to draw. `1`–`5` select colors, `E` toggles eraser, `+`/`-` resize brush, `C` clears, and `S` saves a PNG in `output/drawings/`.
-- **Air Games:** pinch a board cell to play. `1` Tic-Tac-Toe, `2` Dot Merge, `3` Connect the Dots, `R` restarts the selected game, and `T` toggles Tic-Tac-Toe AI/two-player mode. The on-screen game tabs can also be clicked.
+- **Air Games:** move your index finger to aim; the cursor highlights the cell or dot. Pinch to place the current Tic-Tac-Toe mark, remove the connected Dot Merge group, or connect the next sequence dot. `1` Tic-Tac-Toe, `2` Dot Merge, `3` Connect the Dots, `R` restarts the selected game, and `T` toggles Tic-Tac-Toe AI/two-player mode. The on-screen game tabs can also be clicked.
 - **Presentation Controller:** press Space to enable/pause. By default, swipe left sends Right Arrow (next slide), swipe right sends Left Arrow (previous slide), two hands moving apart sends Ctrl+Numpad Plus, and hands moving closer sends Ctrl+Numpad Minus. The target app must be active; shortcut values can be strings or PyAutoGUI key lists in settings.
 - **Website Launcher:** hold fist, open palm, or peace sign until stable. With confirmation enabled, press Enter to open or Backspace to cancel. Edit the gesture map and HTTPS URLs in settings JSON.
 - **Air Mouse:** press Space after entering to enable; pinch starts a held left-button drag and releasing pinch releases the button. Peace triggers right click. Press Escape to stop. The PyAutoGUI corner fail-safe is enabled.

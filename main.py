@@ -100,6 +100,7 @@ class AirControlApp:
         self.paused = False
         self.last_pinch = False
         self.point_smoother = PointSmoother(0.4)
+        self.current_hand_position = None
         self.notice = ""
         self.notice_until = 0
         self.latest_state = {
@@ -207,19 +208,20 @@ class AirControlApp:
                             0, int(self.settings.data["camera_index"]) - 1
                         )
                         self.settings.save()
-                        self._notice("Camera index saved; restart app to reconnect")
+                        self._reconnect_camera()
                     elif event.key == pygame.K_RIGHT:
                         self.settings.data["camera_index"] = (
                             int(self.settings.data["camera_index"]) + 1
                         )
                         self.settings.save()
-                        self._notice("Camera index saved; restart app to reconnect")
+                        self._reconnect_camera()
                     elif event.key == pygame.K_m:
                         self.settings.data["mirror_camera"] = not self.settings.data[
                             "mirror_camera"
                         ]
                         self.settings.save()
-                        self._notice("Mirror setting saved; restart app to apply")
+                        self.camera.mirror = bool(self.settings.data["mirror_camera"])
+                        self._reconnect_camera()
             elif event.type == pygame.MOUSEBUTTONDOWN:
                 if self.mode == "dashboard":
                     selected = self.ui.hit_test(event.pos)
@@ -272,6 +274,9 @@ class AirControlApp:
             if hand
             else None
         )
+        if hand is None:
+            self.point_smoother.reset()
+        self.current_hand_position = position
         pinching = bool(hand and state.get("poses", {}).get(hand["label"]) == "pinch")
         rising_pinch = pinching and not self.last_pinch
         self.last_pinch = pinching
@@ -352,12 +357,15 @@ class AirControlApp:
             pos
         ):
             self.settings.data["camera_index"] += 1
+            self._reconnect_camera()
         elif getattr(self, "mirror_setting_rect", pygame.Rect(0, 0, 0, 0)).collidepoint(
             pos
         ):
             self.settings.data["mirror_camera"] = not self.settings.data[
                 "mirror_camera"
             ]
+            self.camera.mirror = bool(self.settings.data["mirror_camera"])
+            self._reconnect_camera()
         elif getattr(
             self, "confirm_setting_rect", pygame.Rect(0, 0, 0, 0)
         ).collidepoint(pos):
@@ -366,6 +374,13 @@ class AirControlApp:
             ]
             self.websites.confirmation = self.settings.data["website_confirmation"]
         self.settings.save()
+
+    def _reconnect_camera(self):
+        index = int(self.settings.data["camera_index"])
+        if self.camera.switch_device(index):
+            self._notice(f"Reconnecting to camera {index}…")
+        else:
+            self._notice("Camera is still closing; wait a moment and try again")
 
     def _render(self):
         self.screen.fill(BG)
@@ -520,14 +535,76 @@ class AirControlApp:
             self._draw_merge()
         else:
             self._draw_connect()
+        self._draw_game_cursor()
         self.ui.text(
             self.screen,
-            "Pinch a cell to play  •  R restart  •  T toggle AI / two-player",
+            "Move index finger to aim  •  Pinch to select  •  R restart",
             844,
             360,
             MUTED,
             self.ui.small,
         )
+
+    def _game_pointer(self):
+        hand = self._active_hand()
+        if hand is None:
+            return None, False
+        label = hand["label"]
+        position = self.current_hand_position
+        if position is None:
+            return None, False
+        pose = self.latest_state.get("poses", {}).get(label, "none")
+        extended = self.latest_state.get("fingers", {}).get(label, {}).get("index", False)
+        # Keep the pointer visible while pinching so users see selection feedback.
+        return position, bool(extended or pose == "pinch")
+
+    def _draw_game_cursor(self):
+        position, visible = self._game_pointer()
+        if not visible or position is None:
+            return
+        cursor = (int(position[0] * WINDOW_SIZE[0]), int(position[1] * WINDOW_SIZE[1]))
+        hand = self._active_hand()
+        pinching = bool(hand and self.latest_state.get("poses", {}).get(hand["label"]) == "pinch")
+        color = ACCENT if pinching else (255, 210, 105)
+        if self.game_name == "tic" and self.tic_board.collidepoint(cursor):
+            cell = self._tic_cell(position)
+            if cell is not None:
+                row, col = divmod(cell, 3)
+                cell_rect = pygame.Rect(
+                    self.tic_board.x + col * self.tic_board.w // 3 + 5,
+                    self.tic_board.y + row * self.tic_board.h // 3 + 5,
+                    self.tic_board.w // 3 - 10,
+                    self.tic_board.h // 3 - 10,
+                )
+                pygame.draw.rect(self.screen, color, cell_rect, 3, border_radius=7)
+                game = self.games["tic"]
+                if not game.winner and not game.board[cell]:
+                    center = cell_rect.center
+                    ghost = (78, 128, 112) if game.turn == "X" else (78, 112, 160)
+                    if game.turn == "X":
+                        pygame.draw.line(self.screen, ghost, (center[0]-22, center[1]-22), (center[0]+22, center[1]+22), 4)
+                        pygame.draw.line(self.screen, ghost, (center[0]+22, center[1]-22), (center[0]-22, center[1]+22), 4)
+                    else:
+                        pygame.draw.circle(self.screen, ghost, center, 24, 4)
+        elif self.game_name == "merge" and self.merge_board.collidepoint(cursor):
+            rc = self._merge_cell(position)
+            if rc:
+                row, col = rc
+                center = (self.merge_board.x + col * 68 + 34, self.merge_board.y + row * 68 + 34)
+                pygame.draw.circle(self.screen, color, center, 31, 3)
+                for r, c in self.games["merge"].group(row, col):
+                    pygame.draw.circle(
+                        self.screen,
+                        (255, 255, 255),
+                        (self.merge_board.x + c * 68 + 34, self.merge_board.y + r * 68 + 34),
+                        29,
+                        2,
+                    )
+        elif self.game_name == "connect" and self.play_area.collidepoint(cursor):
+            pygame.draw.circle(self.screen, color, cursor, 15, 3)
+        else:
+            return
+        pygame.draw.circle(self.screen, color, cursor, 6)
 
     def _draw_tic(self):
         self.tic_board = pygame.Rect(212, 184, 424, 424)
@@ -579,6 +656,9 @@ class AirControlApp:
                 else f"{game.winner} wins! Press R"
             )
         self.ui.text(self.screen, status, 844, 408, ACCENT)
+        if not game.winner:
+            self.ui.text(self.screen, f"Pinch to place {game.turn}", 844, 443, MUTED, self.ui.small)
+        self.ui.text(self.screen, "T toggles AI / two-player", 844, 474, MUTED, self.ui.small)
 
     def _draw_merge(self):
         self.merge_board = pygame.Rect(135, 184, 480, 420)
@@ -605,7 +685,7 @@ class AirControlApp:
         self.ui.text(self.screen, f"Score  {game.score}", 844, 408, ACCENT)
         self.ui.text(
             self.screen,
-            "Select any connected group of 2+",
+            "Move over a dot; pinch a connected group of 2+",
             844,
             443,
             MUTED,
@@ -633,7 +713,7 @@ class AirControlApp:
         self.ui.text(self.screen, game.last_feedback, 844, 408, ACCENT)
         self.ui.text(
             self.screen,
-            f"Completed patterns  {game.score}",
+            f"Pinch the highlighted dot next  •  {game.score} completed",
             844,
             443,
             MUTED,
@@ -762,12 +842,12 @@ class AirControlApp:
         self.confirm_setting_rect = pygame.Rect(76, 396, 550, 58)
         self.ui.button(
             self.screen,
-            f"Camera index: {self.settings.data['camera_index']}   (click or ←/→)",
+            f"Camera index: {self.settings.data['camera_index']}   (click or ←/→ to reconnect)",
             self.camera_setting_rect,
         )
         self.ui.button(
             self.screen,
-            f"Mirror camera: {'On' if self.settings.data['mirror_camera'] else 'Off'}   (click or M)",
+            f"Mirror camera: {'On' if self.settings.data['mirror_camera'] else 'Off'}   (click or M to reconnect)",
             self.mirror_setting_rect,
         )
         self.ui.button(
