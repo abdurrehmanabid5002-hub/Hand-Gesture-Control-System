@@ -1,4 +1,5 @@
 """Launch user-configured websites from stable static gestures."""
+
 import time
 import webbrowser
 
@@ -25,7 +26,11 @@ class WebsiteLauncher:
             return
         if self.pending != site:
             self.pending = site
-            self.message = f"Selected {site.get('name', 'website')}. Press Enter to open." if self.confirmation else ""
+            self.message = (
+                f"Selected {site.get('name', 'website')}. Press Enter to open."
+                if self.confirmation
+                else ""
+            )
             if not self.confirmation:
                 self.confirm()
 

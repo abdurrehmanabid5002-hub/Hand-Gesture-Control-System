@@ -1,4 +1,5 @@
 """Rule-based static and dynamic gesture recognition for 21-point hands."""
+
 from __future__ import annotations
 
 from collections import deque
@@ -11,7 +12,9 @@ from .gesture_smoother import GestureSmoother
 
 class GestureEngine:
     def __init__(self, stability_frames: int = 5, cooldown: float = 0.75):
-        self.smoother = GestureSmoother(window=max(5, stability_frames + 2), stable_count=stability_frames)
+        self.smoother = GestureSmoother(
+            window=max(5, stability_frames + 2), stable_count=stability_frames
+        )
         self.cooldown = cooldown
         self.last_action = {}
         self.history = {"Left": deque(maxlen=12), "Right": deque(maxlen=12)}
@@ -29,9 +32,16 @@ class GestureEngine:
             return "open_palm", fingers
         if not extended:
             return "fist", fingers
-        if fingers["index"] and fingers["middle"] and not fingers["ring"] and not fingers["pinky"]:
+        if (
+            fingers["index"]
+            and fingers["middle"]
+            and not fingers["ring"]
+            and not fingers["pinky"]
+        ):
             return "peace", fingers
-        if fingers["index"] and not any(fingers[n] for n in ("middle", "ring", "pinky")):
+        if fingers["index"] and not any(
+            fingers[n] for n in ("middle", "ring", "pinky")
+        ):
             return "index", fingers
         return "none", fingers
 
@@ -46,7 +56,9 @@ class GestureEngine:
             poses[label] = pose
             positions[label] = point(lms, 8)
             fingers[label] = ext
-            self.history.setdefault(label, deque(maxlen=12)).append((now, hand_center(lms)))
+            self.history.setdefault(label, deque(maxlen=12)).append(
+                (now, hand_center(lms))
+            )
         dynamic = self._swipe(now)
         if len(positions) >= 2:
             pair = sorted(positions.items())[:2]
@@ -63,8 +75,14 @@ class GestureEngine:
         # Keep pose selection stable between frames, while preserving dynamic gestures.
         raw = dynamic or (next(iter(poses.values())) if poses else "none")
         stable = self.smoother.update(raw)
-        return {"gesture": stable, "raw_gesture": raw, "poses": poses,
-                "positions": positions, "fingers": fingers, "hands_count": len(hands)}
+        return {
+            "gesture": stable,
+            "raw_gesture": raw,
+            "poses": poses,
+            "positions": positions,
+            "fingers": fingers,
+            "hands_count": len(hands),
+        }
 
     def _swipe(self, now):
         for label, history in self.history.items():

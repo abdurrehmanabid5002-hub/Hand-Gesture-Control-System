@@ -1,7 +1,17 @@
 """Tic-Tac-Toe state machine with an unbeatable basic minimax opponent."""
+
 from math import inf
 
-WIN_LINES = ((0,1,2),(3,4,5),(6,7,8),(0,3,6),(1,4,7),(2,5,8),(0,4,8),(2,4,6))
+WIN_LINES = (
+    (0, 1, 2),
+    (3, 4, 5),
+    (6, 7, 8),
+    (0, 3, 6),
+    (1, 4, 7),
+    (2, 5, 8),
+    (0, 4, 8),
+    (2, 4, 6),
+)
 
 
 class TicTacToe:
@@ -26,7 +36,10 @@ class TicTacToe:
 
     def _check(self):
         for line in WIN_LINES:
-            if self.board[line[0]] and self.board[line[0]] == self.board[line[1]] == self.board[line[2]]:
+            if (
+                self.board[line[0]]
+                and self.board[line[0]] == self.board[line[1]] == self.board[line[2]]
+            ):
                 self.winner = self.board[line[0]]
                 self.scores[self.winner] += 1
                 return
@@ -45,7 +58,8 @@ class TicTacToe:
         for line in WIN_LINES:
             if board[line[0]] and board[line[0]] == board[line[1]] == board[line[2]]:
                 return (10 if board[line[0]] == "O" else -10), None
-        if all(board): return 0, None
+        if all(board):
+            return 0, None
         options = []
         for i, value in enumerate(board):
             if not value:
@@ -53,4 +67,4 @@ class TicTacToe:
                 score, _ = self._minimax(board, "X" if player == "O" else "O")
                 board[i] = ""
                 options.append((score, i))
-        return (max(options) if player == "O" else min(options))
+        return max(options) if player == "O" else min(options)

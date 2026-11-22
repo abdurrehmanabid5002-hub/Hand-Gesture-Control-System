@@ -1,4 +1,5 @@
 """Temporal smoothing for categorical gestures and point coordinates."""
+
 from collections import Counter, deque
 
 
@@ -24,7 +25,10 @@ class PointSmoother:
         if self.value is None:
             self.value = tuple(point)
         else:
-            self.value = tuple(self.alpha * p + (1 - self.alpha) * old for p, old in zip(point, self.value))
+            self.value = tuple(
+                self.alpha * p + (1 - self.alpha) * old
+                for p, old in zip(point, self.value)
+            )
         return self.value
 
     def reset(self):

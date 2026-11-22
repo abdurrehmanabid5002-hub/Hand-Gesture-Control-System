@@ -1,4 +1,5 @@
 """Central configuration for AirControl Studio."""
+
 from pathlib import Path
 
 APP_NAME = "AirControl Studio"
@@ -16,7 +17,12 @@ MIN_DETECTION_CONFIDENCE = 0.6
 MIN_TRACKING_CONFIDENCE = 0.55
 GESTURE_STABILITY_FRAMES = 5
 ACTION_COOLDOWN_SECONDS = 0.75
-PRESENTATION_KEY_BINDINGS = {"next": "right", "previous": "left", "zoom_in": "+", "zoom_out": "-"}
+PRESENTATION_KEY_BINDINGS = {
+    "next": "right",
+    "previous": "left",
+    "zoom_in": "+",
+    "zoom_out": "-",
+}
 DEFAULT_SETTINGS = {
     "camera_index": CAMERA_INDEX,
     "mirror_camera": True,
@@ -28,5 +34,10 @@ DEFAULT_SETTINGS = {
         "open_palm": {"name": "Google", "url": "https://www.google.com"},
         "peace": {"name": "GitHub", "url": "https://github.com"},
     },
-    "presentation_keys": {"next": "right", "previous": "left", "zoom_in": ["ctrl", "add"], "zoom_out": ["ctrl", "subtract"]},
+    "presentation_keys": {
+        "next": "right",
+        "previous": "left",
+        "zoom_in": ["ctrl", "add"],
+        "zoom_out": ["ctrl", "subtract"],
+    },
 }

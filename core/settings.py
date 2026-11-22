@@ -1,4 +1,5 @@
 """JSON settings loader with safe defaults and atomic writes."""
+
 import json
 from pathlib import Path
 from config import DEFAULT_SETTINGS, SETTINGS_PATH
@@ -24,7 +25,11 @@ class Settings:
     @staticmethod
     def _merge(default, loaded):
         for key, value in loaded.items():
-            if key in default and isinstance(default[key], dict) and isinstance(value, dict):
+            if (
+                key in default
+                and isinstance(default[key], dict)
+                and isinstance(value, dict)
+            ):
                 Settings._merge(default[key], value)
             elif key in default:
                 default[key] = value
@@ -34,4 +39,3 @@ class Settings:
         temp = self.path.with_suffix(".tmp")
         temp.write_text(json.dumps(self.data, indent=2), encoding="utf-8")
         temp.replace(self.path)
-

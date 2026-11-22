@@ -1,4 +1,5 @@
 """Basic camera worker lifecycle checks that do not require a physical webcam."""
+
 import unittest
 from core.camera import CameraWorker
 
@@ -15,4 +16,5 @@ class CameraWorkerTests(unittest.TestCase):
         CameraWorker().stop()
 
 
-if __name__ == "__main__": unittest.main()
+if __name__ == "__main__":
+    unittest.main()

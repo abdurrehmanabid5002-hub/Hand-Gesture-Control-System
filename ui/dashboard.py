@@ -1,4 +1,5 @@
 """Reusable dark dashboard components."""
+
 import pygame
 
 BG = (14, 19, 29)
@@ -31,10 +32,23 @@ class Dashboard:
     def header(self, surface, mode, gesture):
         self.text(surface, "AIRCONTROL", 30, 19, ACCENT, self.small)
         self.text(surface, mode, 30, 43, TEXT, self.title)
-        self.text(surface, f"GESTURE  {gesture.replace('_', ' ').upper()}", 750, 31, MUTED, self.small)
+        self.text(
+            surface,
+            f"GESTURE  {gesture.replace('_', ' ').upper()}",
+            750,
+            31,
+            MUTED,
+            self.small,
+        )
 
     def button(self, surface, label, rect, selected=False, color=None):
-        rounded(surface, rect, color or (PANEL_HI if selected else PANEL), 10, ACCENT if selected else None)
+        rounded(
+            surface,
+            rect,
+            color or (PANEL_HI if selected else PANEL),
+            10,
+            ACCENT if selected else None,
+        )
         rendered = self.body.render(label, True, TEXT)
         surface.blit(rendered, rendered.get_rect(center=rect.center))
 
@@ -42,13 +56,26 @@ class Dashboard:
         self.buttons = []
         self.header(surface, "Gesture control studio", "dashboard")
         self.text(surface, "Choose a mode", 42, 112, MUTED)
-        names = [("Air Writing", "writing"), ("Air Drawing", "drawing"), ("Air Games", "games"),
-                 ("Presentation Controller", "presentation"), ("Website Launcher", "websites"),
-                 ("Air Mouse", "mouse"), ("Gesture Settings", "settings"), ("Exit Application", "exit")]
+        names = [
+            ("Air Writing", "writing"),
+            ("Air Drawing", "drawing"),
+            ("Air Games", "games"),
+            ("Presentation Controller", "presentation"),
+            ("Website Launcher", "websites"),
+            ("Air Mouse", "mouse"),
+            ("Gesture Settings", "settings"),
+            ("Exit Application", "exit"),
+        ]
         for i, (label, mode) in enumerate(names):
             col, row = i % 2, i // 2
             rect = pygame.Rect(42 + col * 294, 156 + row * 92, 272, 70)
-            self.button(surface, label, rect, active_mode == mode, RED if mode == "exit" else None)
+            self.button(
+                surface,
+                label,
+                rect,
+                active_mode == mode,
+                RED if mode == "exit" else None,
+            )
             self.buttons.append((rect, mode))
         cam_rect = pygame.Rect(662, 116, 470, 416)
         rounded(surface, cam_rect, PANEL, 14)
@@ -56,10 +83,35 @@ class Dashboard:
         if camera_state is None:
             self.text(surface, "Waiting for camera…", 795, 308, MUTED)
         else:
-            self.text(surface, camera_state, 681, 541, RED if "Could not" in camera_state or "error" in camera_state.lower() else MUTED, self.small)
+            self.text(
+                surface,
+                camera_state,
+                681,
+                541,
+                (
+                    RED
+                    if "Could not" in camera_state or "error" in camera_state.lower()
+                    else MUTED
+                ),
+                self.small,
+            )
         self.text(surface, "Shortcuts", 42, 550, ACCENT, self.small)
-        self.text(surface, "1–8 choose a mode   •   Esc returns here   •   Q exits", 42, 576, MUTED, self.small)
-        self.text(surface, "Mouse automation stays paused until you enable Air Mouse.", 42, 616, MUTED, self.small)
+        self.text(
+            surface,
+            "1–8 choose a mode   •   Esc returns here   •   Q exits",
+            42,
+            576,
+            MUTED,
+            self.small,
+        )
+        self.text(
+            surface,
+            "Mouse automation stays paused until you enable Air Mouse.",
+            42,
+            616,
+            MUTED,
+            self.small,
+        )
 
     def hit_test(self, position):
         for rect, mode in self.buttons:
