@@ -13,7 +13,9 @@ class PresentationController:
         }
         self.enabled = False
         self.last_action = 0.0
-        self.cooldown = 1.2
+        self.last_zoom_action = 0.0
+        self.slide_cooldown = 0.8
+        self.zoom_interval = 0.16
         self.message = "Presentation control is paused"
 
     def toggle(self):
@@ -33,14 +35,17 @@ class PresentationController:
         ):
             return None
         now = time.monotonic()
-        if now - self.last_action < self.cooldown:
-            return None
         action = {
             "swipe_left": "next",
             "swipe_right": "previous",
             "zoom_in": "zoom_in",
             "zoom_out": "zoom_out",
         }[gesture]
+        if action in ("zoom_in", "zoom_out"):
+            if now - self.last_zoom_action < self.zoom_interval:
+                return None
+        elif now - self.last_action < self.slide_cooldown:
+            return None
         try:
             import pyautogui
 
@@ -59,7 +64,10 @@ class PresentationController:
             else:
                 pyautogui.press(key)
                 display_key = key
-            self.last_action = now
+            if action in ("zoom_in", "zoom_out"):
+                self.last_zoom_action = now
+            else:
+                self.last_action = now
             self.message = f"Sent {display_key} for {action.replace('_', ' ')}"
             return action
         except Exception as exc:

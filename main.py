@@ -99,7 +99,7 @@ class AirControlApp:
         self.running = True
         self.paused = False
         self.last_pinch = False
-        self.point_smoother = PointSmoother(0.4)
+        self.point_smoother = PointSmoother(0.4, adaptive=True)
         self.current_hand_position = None
         self.notice = ""
         self.notice_until = 0
@@ -202,6 +202,9 @@ class AirControlApp:
                         self._reset_game()
                     elif event.key == pygame.K_t and self.game_name == "tic":
                         self.games["tic"].vs_ai = not self.games["tic"].vs_ai
+                        self.games["tic"].reset()
+                        mode_name = "AI" if self.games["tic"].vs_ai else "two-player"
+                        self._notice(f"Tic-Tac-Toe restarted in {mode_name} mode")
                 elif self.mode == "settings":
                     if event.key == pygame.K_LEFT:
                         self.settings.data["camera_index"] = max(
@@ -332,6 +335,28 @@ class AirControlApp:
             if pygame.Rect(44 + i * 254, 658, 244, 40).collidepoint(pos):
                 self.game_name = name
                 return
+        if self.game_name == "tic":
+            game = self.games["tic"]
+            if game.winner:
+                if self.result_play_again_rect.collidepoint(pos):
+                    game.reset()
+                elif self.result_ai_rect.collidepoint(pos):
+                    game.vs_ai = True
+                    game.reset()
+                elif self.result_two_player_rect.collidepoint(pos):
+                    game.vs_ai = False
+                    game.reset()
+                return
+            if self.tic_ai_button.collidepoint(pos):
+                if not game.vs_ai:
+                    game.vs_ai = True
+                    game.reset()
+                return
+            if self.tic_two_player_button.collidepoint(pos):
+                if game.vs_ai:
+                    game.vs_ai = False
+                    game.reset()
+                return
         if self.game_name == "tic" and self.tic_board.collidepoint(pos):
             relx = (pos[0] - self.tic_board.x) / self.tic_board.w
             rely = (pos[1] - self.tic_board.y) / self.tic_board.h
@@ -454,6 +479,8 @@ class AirControlApp:
             MUTED,
             self.ui.small,
         )
+        if self.game_name == "tic" and self.games["tic"].winner:
+            self._draw_tic_result()
         self.play_area = pygame.Rect(44, 137, 760, 510)
         self._camera_preview(pygame.Rect(832, 145, 316, 178))
         rounded(self.screen, pygame.Rect(832, 337, 316, 310), PANEL, 14)
@@ -544,6 +571,8 @@ class AirControlApp:
             MUTED,
             self.ui.small,
         )
+        if self.game_name == "tic" and self.games["tic"].winner:
+            self._draw_tic_result()
 
     def _game_pointer(self):
         hand = self._active_hand()
@@ -650,15 +679,34 @@ class AirControlApp:
                     pygame.draw.circle(self.screen, BLUE, center, 42, 9)
         status = f"Scores  X {game.scores['X']}   O {game.scores['O']}   Draws {game.scores['draw']}  •  {'AI' if game.vs_ai else 'two-player'}"
         if game.winner:
-            status = (
-                "Draw! Press R"
-                if game.winner == "draw"
-                else f"{game.winner} wins! Press R"
-            )
+            status = game.result_message
         self.ui.text(self.screen, status, 844, 408, ACCENT)
         if not game.winner:
             self.ui.text(self.screen, f"Pinch to place {game.turn}", 844, 443, MUTED, self.ui.small)
-        self.ui.text(self.screen, "T toggles AI / two-player", 844, 474, MUTED, self.ui.small)
+        self.ui.text(self.screen, "Press T to switch modes", 844, 474, MUTED, self.ui.small)
+        self.tic_ai_button = pygame.Rect(844, 510, 140, 40)
+        self.tic_two_player_button = pygame.Rect(994, 510, 142, 40)
+        self.ui.button(self.screen, "Play with AI", self.tic_ai_button, game.vs_ai)
+        self.ui.button(self.screen, "Two Players", self.tic_two_player_button, not game.vs_ai)
+
+    def _draw_tic_result(self):
+        game = self.games["tic"]
+        shade = pygame.Surface(self.screen.get_size(), pygame.SRCALPHA)
+        shade.fill((7, 11, 18, 205))
+        self.screen.blit(shade, (0, 0))
+        card = pygame.Rect(300, 235, 580, 290)
+        rounded(self.screen, card, PANEL_HI, 18, ACCENT)
+        title = self.ui.title.render(game.result_message, True, TEXT)
+        self.screen.blit(title, title.get_rect(center=(card.centerx, 302)))
+        detail = "Score  X " + str(game.scores["X"]) + "   O " + str(game.scores["O"]) + "   Draws " + str(game.scores["draw"])
+        subtitle = self.ui.body.render(detail, True, MUTED)
+        self.screen.blit(subtitle, subtitle.get_rect(center=(card.centerx, 357)))
+        self.result_play_again_rect = pygame.Rect(326, 425, 166, 46)
+        self.result_ai_rect = pygame.Rect(506, 425, 166, 46)
+        self.result_two_player_rect = pygame.Rect(686, 425, 166, 46)
+        self.ui.button(self.screen, "Play Again", self.result_play_again_rect)
+        self.ui.button(self.screen, "Play with AI", self.result_ai_rect, game.vs_ai)
+        self.ui.button(self.screen, "Two Players", self.result_two_player_rect, not game.vs_ai)
 
     def _draw_merge(self):
         self.merge_board = pygame.Rect(135, 184, 480, 420)

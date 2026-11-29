@@ -8,7 +8,7 @@ AirControl Studio is a Windows-first Python desktop app that combines webcam han
 
 - Live webcam preview and hand landmark overlay; tracking runs in a worker thread so the Pygame interface remains responsive. Startup tries OpenCV's automatic backend, DirectShow, and Media Foundation against the selected camera and indices 0–2.
 - Shared rule-based recognition for index, open palm, fist, peace sign, and thumb-index pinch, plus swipe and two-hand zoom movement.
-- Air Writing and Air Drawing on one canvas: smoothed pinch-to-draw strokes, four colors, eraser, brush sizing, clear, and PNG export.
+- Air Writing and Air Drawing on one canvas: adaptive fingertip smoothing, interpolated continuous strokes, four colors, eraser, brush sizing, clear, and PNG export.
 - Games: Tic-Tac-Toe (minimax AI or two players), Dot Merge (clear connected same-color groups), and Connect the Dots (ordered sequence). A smoothed index-tip cursor shows the target; pinch places X/O, clears the highlighted dot group, or joins the next pattern dot.
 - Presentation mode sends configurable keyboard shortcuts to the active presentation app, with cooldown and pause/resume.
 - Website Launcher loads editable gesture-to-URL mappings, supports confirmation, and uses a launch cooldown.
@@ -64,9 +64,9 @@ Static poses pass through a frame-window smoother. Dynamic gestures are measured
 
 ### Mode controls
 
-- **Air Writing / Drawing:** pinch and move to draw. `1`–`5` select colors, `E` toggles eraser, `+`/`-` resize brush, `C` clears, and `S` saves a PNG in `output/drawings/`.
-- **Air Games:** move your index finger to aim; the cursor highlights the cell or dot. Pinch to place the current Tic-Tac-Toe mark, remove the connected Dot Merge group, or connect the next sequence dot. `1` Tic-Tac-Toe, `2` Dot Merge, `3` Connect the Dots, `R` restarts the selected game, and `T` toggles Tic-Tac-Toe AI/two-player mode. The on-screen game tabs can also be clicked.
-- **Presentation Controller:** press Space to enable/pause. By default, swipe left sends Right Arrow (next slide), swipe right sends Left Arrow (previous slide), two hands moving apart sends Ctrl+Numpad Plus, and hands moving closer sends Ctrl+Numpad Minus. The target app must be active; shortcut values can be strings or PyAutoGUI key lists in settings.
+- **Air Writing / Drawing:** pinch and move to draw. Adaptive smoothing reduces small fingertip jitters while keeping quick movements responsive; stroke interpolation fills gaps between camera frames. `1`–`5` select colors, `E` toggles eraser, `+`/`-` resize brush, `C` clears, and `S` saves a PNG in `output/drawings/`.
+- **Air Games:** choose **Play with AI** or **Two Players** using the Tic-Tac-Toe buttons; after a win, a result popup reports the winner or draw and offers a rematch or mode change. Move your index finger to aim; the cursor highlights the cell or dot. Pinch to place the current mark, remove a connected Dot Merge group, or connect the next sequence dot. `1` Tic-Tac-Toe, `2` Dot Merge, `3` Connect the Dots, and `R` restarts the selected game.
+- **Presentation Controller:** press Space to enable/pause. A detected swipe immediately sends one slide shortcut, with a cooldown to prevent duplicate changes. Two hands moving apart or closer send rate-limited zoom steps for a smoother adjustment. By default, swipe left sends Right Arrow (next slide), swipe right sends Left Arrow (previous slide), zoom apart sends Ctrl+Numpad Plus, and zoom together sends Ctrl+Numpad Minus. The target app must be active; shortcut values can be strings or PyAutoGUI key lists in settings.
 - **Website Launcher:** hold fist, open palm, or peace sign until stable. With confirmation enabled, press Enter to open or Backspace to cancel. Edit the gesture map and HTTPS URLs in settings JSON.
 - **Air Mouse:** press Space after entering to enable; pinch starts a held left-button drag and releasing pinch releases the button. Peace triggers right click. Press Escape to stop. The PyAutoGUI corner fail-safe is enabled.
 - **Gesture Settings:** click a setting or use arrow keys / `M`; edited JSON values save immediately.

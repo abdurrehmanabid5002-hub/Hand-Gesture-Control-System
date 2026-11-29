@@ -6,11 +6,25 @@ from modes.games.connect_dots import ConnectDots
 
 class GameTests(unittest.TestCase):
     def test_tic_tac_toe_win_and_score(self):
-        g = TicTacToe(vs_ai=False)
+        g = TicTacToe(vs_ai=True)
         for cell in (0, 3, 1, 4, 2):
             g.play(cell)
         self.assertEqual(g.winner, "X")
         self.assertEqual(g.scores["X"], 1)
+        self.assertEqual(g.result_message, "You win!")
+
+    def test_tic_tac_toe_two_player_winner_message(self):
+        g = TicTacToe(vs_ai=False)
+        for cell in (0, 3, 1, 4, 2):
+            g.play(cell)
+        self.assertEqual(g.result_message, "Player X wins!")
+
+    def test_tic_tac_toe_draw_message(self):
+        g = TicTacToe(vs_ai=False)
+        for cell in (0, 1, 2, 4, 3, 5, 7, 6, 8):
+            g.play(cell)
+        self.assertEqual(g.winner, "draw")
+        self.assertEqual(g.result_message, "It's a draw!")
 
     def test_tic_tac_toe_ai_takes_winning_move(self):
         g = TicTacToe()

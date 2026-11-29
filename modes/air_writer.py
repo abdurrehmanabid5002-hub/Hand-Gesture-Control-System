@@ -1,6 +1,7 @@
 """Air drawing canvas with pinch-to-draw and finger-up pen control."""
 
 from datetime import datetime
+import math
 from pathlib import Path
 import pygame
 
@@ -28,20 +29,33 @@ class AirWriter:
         if not active or not pinch_active or position is None:
             self.last = None
             return
-        x = int(position[0] * self.surface.get_width())
-        y = int(position[1] * self.surface.get_height())
+        x = position[0] * self.surface.get_width()
+        y = position[1] * self.surface.get_height()
         point = (x, y)
+        draw_color = (10, 15, 23) if self.eraser else self.COLORS[self.color_index]
         if self.last is None:
             pygame.draw.circle(
                 self.surface,
-                (10, 15, 23) if self.eraser else self.COLORS[self.color_index],
-                point,
+                draw_color,
+                (round(x), round(y)),
                 self.brush_size // 2,
             )
         else:
-            color = (10, 15, 23) if self.eraser else self.COLORS[self.color_index]
-            pygame.draw.line(self.surface, color, self.last, point, self.brush_size)
-            pygame.draw.circle(self.surface, color, point, self.brush_size // 2)
+            distance = math.dist(self.last, point)
+            spacing = max(1.0, self.brush_size * 0.28)
+            steps = max(1, min(48, math.ceil(distance / spacing)))
+            start = self.last
+            for step in range(1, steps + 1):
+                fraction = step / steps
+                end = (
+                    self.last[0] + (point[0] - self.last[0]) * fraction,
+                    self.last[1] + (point[1] - self.last[1]) * fraction,
+                )
+                start_px = (round(start[0]), round(start[1]))
+                end_px = (round(end[0]), round(end[1]))
+                pygame.draw.line(self.surface, draw_color, start_px, end_px, self.brush_size)
+                pygame.draw.circle(self.surface, draw_color, end_px, self.brush_size // 2)
+                start = end
         self.last = point
 
     def clear(self):

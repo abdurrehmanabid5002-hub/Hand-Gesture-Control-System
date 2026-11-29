@@ -18,7 +18,7 @@ class GestureEngine:
         self.cooldown = cooldown
         self.last_action = {}
         self.history = {"Left": deque(maxlen=12), "Right": deque(maxlen=12)}
-        self.two_hand_history = deque(maxlen=12)
+        self.two_hand_history = deque(maxlen=8)
         self._zoom_baseline = None
 
     @staticmethod
@@ -48,33 +48,36 @@ class GestureEngine:
     def update(self, hands, now=None):
         """hands is [{landmarks, label, score}]; output a UI-friendly state."""
         now = time.monotonic() if now is None else now
-        poses, positions, fingers = {}, {}, {}
+        poses, positions, fingers, centers = {}, {}, {}, {}
         for hand in hands:
             label = hand.get("label", "Right")
             lms = hand["landmarks"]
             pose, ext = self.static_pose(lms, label)
             poses[label] = pose
             positions[label] = point(lms, 8)
+            centers[label] = hand_center(lms)
             fingers[label] = ext
             self.history.setdefault(label, deque(maxlen=12)).append(
                 (now, hand_center(lms))
             )
         dynamic = self._swipe(now)
         if len(positions) >= 2:
-            pair = sorted(positions.items())[:2]
+            pair = sorted(centers.items())[:2]
             sep = math.dist(pair[0][1], pair[1][1])
             self.two_hand_history.append((now, sep))
-            if len(self.two_hand_history) >= 6:
-                delta = sep - self.two_hand_history[-6][1]
-                if delta > 0.075:
+            if len(self.two_hand_history) >= 5:
+                delta = sep - self.two_hand_history[-5][1]
+                if delta > 0.045:
                     dynamic = "zoom_in"
-                elif delta < -0.075:
+                elif delta < -0.045:
                     dynamic = "zoom_out"
         else:
             self.two_hand_history.clear()
         # Keep pose selection stable between frames, while preserving dynamic gestures.
         raw = dynamic or (next(iter(poses.values())) if poses else "none")
-        stable = self.smoother.update(raw)
+        # Dynamic motions are short events; requiring several stable frames can
+        # discard a valid swipe before it reaches the action router.
+        stable = dynamic or self.smoother.update(raw)
         return {
             "gesture": stable,
             "raw_gesture": raw,

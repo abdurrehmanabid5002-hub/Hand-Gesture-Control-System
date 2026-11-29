@@ -1,7 +1,5 @@
 """Tic-Tac-Toe state machine with an unbeatable basic minimax opponent."""
 
-from math import inf
-
 WIN_LINES = (
     (0, 1, 2),
     (3, 4, 5),
@@ -24,6 +22,16 @@ class TicTacToe:
         self.board = [""] * 9
         self.turn = "X"
         self.winner = None
+
+    @property
+    def result_message(self):
+        if self.winner == "draw":
+            return "It's a draw!"
+        if self.winner not in ("X", "O"):
+            return ""
+        if self.vs_ai:
+            return "You win!" if self.winner == "X" else "AI wins!"
+        return f"Player {self.winner} wins!"
 
     def play(self, cell):
         if self.winner or not 0 <= cell < 9 or self.board[cell]:

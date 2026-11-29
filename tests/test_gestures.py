@@ -70,6 +70,38 @@ class GestureTests(unittest.TestCase):
         self.assertEqual(smoother.update((0, 0)), (0, 0))
         self.assertEqual(smoother.update((1, 1)), (0.5, 0.5))
 
+    def test_adaptive_smoother_follows_fast_motion_quickly(self):
+        smoother = PointSmoother(0.4, adaptive=True)
+        smoother.update((0, 0))
+        result = smoother.update((0.4, 0.4))
+        self.assertGreater(result[0], 0.3)
+
+    def test_swipe_is_returned_as_a_short_motion_event(self):
+        engine = GestureEngine()
+        hand = lambda x: [SimpleNamespace(x=x, y=0.5) for _ in range(21)]
+        state = None
+        for frame in range(7):
+            state = engine.update(
+                [{"landmarks": hand(0.2 + frame * 0.06), "label": "Right"}],
+                now=frame * 0.05,
+            )
+        self.assertEqual(state["gesture"], "swipe_right")
+
+    def test_two_hand_separation_triggers_zoom_in(self):
+        engine = GestureEngine()
+        hand = lambda x: [SimpleNamespace(x=x, y=0.5) for _ in range(21)]
+        state = None
+        for frame in range(6):
+            gap = frame * 0.012
+            state = engine.update(
+                [
+                    {"landmarks": hand(0.35 - gap), "label": "Left"},
+                    {"landmarks": hand(0.65 + gap), "label": "Right"},
+                ],
+                now=frame * 0.05,
+            )
+        self.assertEqual(state["gesture"], "zoom_in")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,4 +1,6 @@
 import unittest
+import sys
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from modes.website_launcher import WebsiteLauncher
@@ -27,6 +29,22 @@ class ModeTests(unittest.TestCase):
         self.assertIsNone(controller.update("swipe_left"))
         controller.toggle()
         self.assertTrue(controller.enabled)
+
+    def test_presentation_zoom_steps_are_rate_limited_separately(self):
+        calls = []
+        fake_pyautogui = SimpleNamespace(
+            hotkey=lambda *keys: calls.append(keys),
+            press=lambda key: calls.append((key,)),
+        )
+        controller = PresentationController()
+        controller.toggle()
+        with patch.dict(sys.modules, {"pyautogui": fake_pyautogui}), patch(
+            "modes.presentation.time.monotonic", side_effect=[1.0, 1.05, 1.2]
+        ):
+            self.assertEqual(controller.update("zoom_in"), "zoom_in")
+            self.assertIsNone(controller.update("zoom_in"))
+            self.assertEqual(controller.update("zoom_in"), "zoom_in")
+        self.assertEqual(calls, [("ctrl", "add"), ("ctrl", "add")])
 
 
 if __name__ == "__main__":
