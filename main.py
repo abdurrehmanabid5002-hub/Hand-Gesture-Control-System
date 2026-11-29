@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from pathlib import Path
+import time
 
 import pygame
 
@@ -253,6 +254,7 @@ class AirControlApp:
         self.mode = mode
         self.paused = False
         self.last_pinch = False
+        self.writer.update_clear_gesture(False, time.monotonic())
         self.point_smoother.reset()
         if mode == "mouse":
             self.mouse.stop()
@@ -284,7 +286,14 @@ class AirControlApp:
         rising_pinch = pinching and not self.last_pinch
         self.last_pinch = pinching
         if self.mode in ("writing", "drawing"):
-            self.writer.update(position, pinching, not self.paused)
+            palm_open = bool(
+                not self.paused
+                and hand
+                and state.get("poses", {}).get(hand["label"]) == "open_palm"
+            )
+            if self.writer.update_clear_gesture(palm_open, time.monotonic()):
+                self._notice("Canvas cleared with open palm")
+            self.writer.update(position, pinching and not palm_open, not self.paused)
         elif self.mode == "presentation":
             self.presentation.update(state["gesture"])
         elif self.mode == "websites":
@@ -479,8 +488,6 @@ class AirControlApp:
             MUTED,
             self.ui.small,
         )
-        if self.game_name == "tic" and self.games["tic"].winner:
-            self._draw_tic_result()
         self.play_area = pygame.Rect(44, 137, 760, 510)
         self._camera_preview(pygame.Rect(832, 145, 316, 178))
         rounded(self.screen, pygame.Rect(832, 337, 316, 310), PANEL, 14)
@@ -537,6 +544,7 @@ class AirControlApp:
         if self.writer.eraser:
             self.ui.text(self.screen, "ERASER", 713, 668, ACCENT, self.ui.small)
         self.ui.text(self.screen, f"Brush {self.writer.brush_size}px", 850, 358, TEXT)
+        self.ui.text(self.screen, "Hold open palm to clear", 850, 442, MUTED, self.ui.small)
         for i, color in enumerate(self.writer.COLORS):
             pygame.draw.circle(self.screen, color, (868 + i * 48, 406), 15)
             if i == self.writer.color_index:
@@ -813,37 +821,41 @@ class AirControlApp:
             self.screen, "Gesture website launcher", 64, 174, ACCENT, self.ui.title
         )
         for i, (gesture, site) in enumerate(self.websites.mappings.items()):
+            column = i // 5
+            row = i % 5
+            x = 78 + column * 510
+            y = 230 + row * 72
             self.ui.text(
                 self.screen,
                 f"{gesture.replace('_',' ').title()}  →  {site.get('name','Website')}",
-                78,
-                240 + i * 52,
+                x,
+                y,
                 TEXT,
             )
             self.ui.text(
                 self.screen,
                 site.get("url", ""),
-                450,
-                245 + i * 52,
+                x,
+                y + 26,
                 MUTED,
                 self.ui.small,
             )
         self.ui.text(
-            self.screen, self.websites.message, 845, 383, ACCENT, self.ui.small
+            self.screen, self.websites.message, 78, 610, ACCENT, self.ui.small
         )
         self.ui.text(
             self.screen,
             "Enter confirms  •  Backspace cancels",
-            845,
-            426,
+            78,
+            642,
             MUTED,
             self.ui.small,
         )
         self.ui.text(
             self.screen,
             "Edit mappings in data/settings/settings.json",
-            845,
-            474,
+            78,
+            674,
             MUTED,
             self.ui.small,
         )

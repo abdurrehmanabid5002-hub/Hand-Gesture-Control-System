@@ -53,10 +53,16 @@ The dashboard has eight options. Click an option or press `1`–`8`. The active 
 | Gesture | Recognition rule | Main use |
 | --- | --- | --- |
 | Index | Index extended; other fingers folded | Point/cursor navigation |
-| Open palm | At least four fingers extended | Default website mapping: Google |
+| Open palm | All five fingers extended | Default website mapping: Google |
 | Fist | No fingers estimated extended | Default website mapping: YouTube |
 | Peace | Index and middle extended, ring and pinky folded | Default website mapping: GitHub; Air Mouse right click |
-| Pinch | Thumb-index tip distance below threshold | Draw, game selection, mouse drag/click |
+| Thumb up | Thumb extended; other fingers folded | Website Launcher: LinkedIn |
+| Three fingers | Index, middle, and ring extended | Website Launcher: Amazon |
+| Four fingers | Four fingers extended with thumb folded | Website Launcher: Stack Overflow |
+| Rock sign | Index and pinky extended | Website Launcher: Instagram |
+| Shaka | Thumb and pinky extended | Website Launcher: ChatGPT |
+| Pinch | Thumb-index tip distance below threshold | Draw, game selection, mouse drag/click; Website Launcher: Reddit |
+| Index point | Index extended; other fingers folded | Point/cursor navigation; Website Launcher: Wikipedia |
 | Swipe left/right | Palm center crosses horizontal distance threshold within a short time window | Presentation navigation |
 | Two-hand zoom in/out | Distance between tracked palm centers grows/shrinks over several frames | Presentation shortcuts |
 
@@ -64,10 +70,10 @@ Static poses pass through a frame-window smoother. Dynamic gestures are measured
 
 ### Mode controls
 
-- **Air Writing / Drawing:** pinch and move to draw. Adaptive smoothing reduces small fingertip jitters while keeping quick movements responsive; stroke interpolation fills gaps between camera frames. `1`–`5` select colors, `E` toggles eraser, `+`/`-` resize brush, `C` clears, and `S` saves a PNG in `output/drawings/`.
+- **Air Writing / Drawing:** pinch and move to draw. Hold an open palm for about 0.65 seconds to clear the canvas; release and hold again to clear another time. Adaptive smoothing reduces small fingertip jitters while keeping quick movements responsive; stroke interpolation fills gaps between camera frames. `1`–`5` select colors, `E` toggles eraser, `+`/`-` resize brush, `C` clears, and `S` saves a PNG in `output/drawings/`.
 - **Air Games:** choose **Play with AI** or **Two Players** using the Tic-Tac-Toe buttons; after a win, a result popup reports the winner or draw and offers a rematch or mode change. Move your index finger to aim; the cursor highlights the cell or dot. Pinch to place the current mark, remove a connected Dot Merge group, or connect the next sequence dot. `1` Tic-Tac-Toe, `2` Dot Merge, `3` Connect the Dots, and `R` restarts the selected game.
 - **Presentation Controller:** press Space to enable/pause. A detected swipe immediately sends one slide shortcut, with a cooldown to prevent duplicate changes. Two hands moving apart or closer send rate-limited zoom steps for a smoother adjustment. By default, swipe left sends Right Arrow (next slide), swipe right sends Left Arrow (previous slide), zoom apart sends Ctrl+Numpad Plus, and zoom together sends Ctrl+Numpad Minus. The target app must be active; shortcut values can be strings or PyAutoGUI key lists in settings.
-- **Website Launcher:** hold fist, open palm, or peace sign until stable. With confirmation enabled, press Enter to open or Backspace to cancel. Edit the gesture map and HTTPS URLs in settings JSON.
+- **Website Launcher:** hold one of ten mapped poses (fist, open palm, peace, index point, pinch, thumb up, three fingers, four fingers, rock sign, or shaka) until stable. With confirmation enabled, press Enter to open or Backspace to cancel. Edit the gesture map and HTTPS URLs in settings JSON.
 - **Air Mouse:** press Space after entering to enable; pinch starts a held left-button drag and releasing pinch releases the button. Peace triggers right click. Press Escape to stop. The PyAutoGUI corner fail-safe is enabled.
 - **Gesture Settings:** click a setting or use arrow keys / `M`; edited JSON values save immediately.
 

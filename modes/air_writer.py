@@ -21,6 +21,8 @@ class AirWriter:
         self.eraser = False
         self.last = None
         self.drawing = True
+        self._open_palm_since = None
+        self._open_palm_cleared = False
         self.output_dir = Path(
             output_dir or Path(__file__).resolve().parents[1] / "output" / "drawings"
         )
@@ -61,6 +63,21 @@ class AirWriter:
     def clear(self):
         self.surface.fill((0, 0, 0, 0))
         self.last = None
+
+    def update_clear_gesture(self, palm_open, now, hold_seconds=0.65):
+        """Clear once per open-palm hold; require a deliberate short hold."""
+        if not palm_open:
+            self._open_palm_since = None
+            self._open_palm_cleared = False
+            return False
+        if self._open_palm_since is None:
+            self._open_palm_since = now
+            return False
+        if not self._open_palm_cleared and now - self._open_palm_since >= hold_seconds:
+            self.clear()
+            self._open_palm_cleared = True
+            return True
+        return False
 
     def save(self):
         self.output_dir.mkdir(parents=True, exist_ok=True)

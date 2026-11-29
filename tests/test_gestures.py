@@ -31,6 +31,8 @@ def landmarks(pinch=False, pose="fist"):
     pts[2] = (0.43, 0.72)
     pts[3] = (0.43, 0.68)
     pts[4] = (0.42, 0.67)
+    if pose == "open_palm":
+        pts[4] = (0.39, 0.67)
     if pinch:
         pts[4] = (0.5, 0.34)
         pts[8] = (0.51, 0.34)

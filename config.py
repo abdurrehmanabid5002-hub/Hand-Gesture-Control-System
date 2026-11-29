@@ -33,6 +33,13 @@ DEFAULT_SETTINGS = {
         "fist": {"name": "YouTube", "url": "https://www.youtube.com"},
         "open_palm": {"name": "Google", "url": "https://www.google.com"},
         "peace": {"name": "GitHub", "url": "https://github.com"},
+        "index": {"name": "Wikipedia", "url": "https://www.wikipedia.org"},
+        "pinch": {"name": "Reddit", "url": "https://www.reddit.com"},
+        "thumb_up": {"name": "LinkedIn", "url": "https://www.linkedin.com"},
+        "three": {"name": "Amazon", "url": "https://www.amazon.com"},
+        "four": {"name": "Stack Overflow", "url": "https://stackoverflow.com"},
+        "rock": {"name": "Instagram", "url": "https://www.instagram.com"},
+        "shaka": {"name": "ChatGPT", "url": "https://chatgpt.com"},
     },
     "presentation_keys": {
         "next": "right",

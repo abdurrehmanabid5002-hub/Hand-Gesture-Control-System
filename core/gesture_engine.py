@@ -28,10 +28,20 @@ class GestureEngine:
         if pinch < 0.055:
             return "pinch", fingers
         extended = [name for name, value in fingers.items() if value]
-        if len(extended) >= 4:
+        if len(extended) == 5:
             return "open_palm", fingers
         if not extended:
             return "fist", fingers
+        if fingers["thumb"] and fingers["pinky"] and not any(fingers[n] for n in ("index", "middle", "ring")):
+            return "shaka", fingers
+        if fingers["thumb"] and not any(fingers[n] for n in ("index", "middle", "ring", "pinky")):
+            return "thumb_up", fingers
+        if all(fingers[n] for n in ("index", "middle", "ring", "pinky")):
+            return "four", fingers
+        if fingers["index"] and fingers["middle"] and fingers["ring"] and not fingers["pinky"] and not fingers["thumb"]:
+            return "three", fingers
+        if fingers["index"] and fingers["pinky"] and not fingers["middle"] and not fingers["ring"] and not fingers["thumb"]:
+            return "rock", fingers
         if (
             fingers["index"]
             and fingers["middle"]
